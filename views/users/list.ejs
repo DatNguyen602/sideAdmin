@@ -1,0 +1,146 @@
+<% layout('layouts/main') %>
+
+<% 
+  // Nếu res.locals.user chưa được set (undefined), gán về object rỗng
+  const perms = (typeof user !== 'undefined' && user && user?.role && user.role.permissions) 
+                ? user.role.permissions 
+                : []; 
+%>
+
+<%- include('../partials/table', {
+  title: title,
+  action_new: `
+    ${(user?.protected || perms.includes('user:create')) ?
+    `<div class="flex mb-6 justify-between relative h-12">
+      <div class="flex newsbtn">
+        <a href="/admin/users/new" class="trapezoid1 w-32 h-10 py-2 bg-green-600 text-white rounded-l-md hover:rounded-r-md hover:bg-green-500 transition duration-300 shadow-md">
+          + User
+        </a>
+        <a href="/admin/users/manual-bulk" class="trapezoid2 w-32 h-10 py-2 bg-sky-600 text-white rounded-r-md hover:rounded-l-md hover:bg-sky-500 transition duration-300 shadow-md">
+          + Users
+        </a>
+      </div>
+
+      <div class="hidden md:flex flex-col">
+        <form action="/admin/users/import" method="POST" enctype="multipart/form-data">
+          <input type="file" name="excelFile" accept=".xlsx,.xls,.csv" required>
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-500 transition">Import Excel</button>
+        </form>
+
+        <p id="example" class="w-max text-start text-sky-600 hover:text-sky-500 cursor-help">Example file?</p>
+        <div id="examplefile" class="mt-4 border border-gray-300 rounded-lg p-4 bg-gray-50 shadow-sm absolute right-0 top-full">
+          <h3 class="text-lg font-semibold mb-2">📄 Mẫu file Excel:</h3>
+          <div class="overflow-x-auto">
+            <table class="min-w-full table-auto border border-gray-300 text-sm text-left text-gray-700">
+              <thead class="bg-gray-100">
+                <tr>
+                  <th class="border px-4 py-2">username</th>
+                  <th class="border px-4 py-2">email</th>
+                  <th class="border px-4 py-2">password</th>
+                  <th class="border px-4 py-2">role</th>
+                  <th class="border px-4 py-2">agency</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="border px-4 py-2">user01</td>
+                  <td class="border px-4 py-2">user01@mail.com</td>
+                  <td class="border px-4 py-2">123456</td>
+                  <td class="border px-4 py-2">Admin</td>
+                  <td class="border px-4 py-2">CN1</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-gray-500 mt-2 text-sm">* Cột <strong>role</strong> và <strong>agency</strong> cần đúng tên đã có trong hệ thống.</p>
+          <p class="text-gray-500 mt-2 text-sm">(.xlsx, .xls, .csv)</p>
+        </div>
+      </div>
+    </div>` : ``}
+  `,
+  action_search: '/admin/users',
+  headers: [
+    { label: 'ID', key: '_id' },
+    { label: 'Username', key: 'username' },
+    { label: 'Email', key: 'email' },
+    { label: 'Role', key: 'role' },
+    { label: 'Agency', key: 'agency' },
+    { label: 'Actions', key: 'actions', center: true, minWidth: 'min-w-[9rem]', canAction: !(user?.protected || perms.includes('user:update') || perms.includes('user:delete')) }
+  ],
+  rows: users.map(u => ({
+    _id: u._id,
+    username: u.username,
+    email: u.email || '-',
+    role: u.protected ? 'creator' : (u.role ? u.role.name : '-'),
+    agency: u.agency ? u.agency.name : '-',
+    actions: `
+    ${(!u.protected) ?
+      `${(user?.protected || perms.includes('user:update')) ? 
+        `<a href="/admin/users/${u._id}/edit" class="inline-block px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-500 transition duration-300">Sửa</a>` 
+        : ''}
+
+      ${(user?.protected || perms.includes('user:delete')) ? 
+        `<form action="/admin/users/${u._id}/delete" method="POST" class="inline" onsubmit="return confirm('Xóa user này?');">
+          <button class="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-500 transition duration-300" type="submit">Xóa</button>
+        </form>` 
+        : ''}` : ``}
+    `
+  }))
+}) %>
+
+<style>
+  #examplefile {
+    opacity: 0;
+    transition: opacity 0.5s, clip-path 0.5s;
+    clip-path: polygon(0% 0%, 0% 0%, 100% 0%, 100% 0%);
+  }
+
+  #example:hover + #examplefile {
+    opacity: 1;
+    clip-path: polygon(0% 100%, 0% 0%, 100% 0%, 100% 100%);
+  }
+
+  .newsbtn{
+    position: relative;
+    width: 156px;
+  }
+  
+  .trapezoid1 {
+    position: absolute;
+    width: 100%;
+    padding-left: 10%;
+    padding-right: 10%;
+    clip-path: polygon(0% 100%, 0% 0%, 55% 0%, 45% 100%);
+    transition: all 0.5s;
+  }
+
+  .trapezoid2 {
+    position: absolute;
+    width: 100%;
+    padding-left: 10%;
+    padding-right: 10%;
+    clip-path: polygon(45% 100%, 55% 0%, 100% 0%, 100% 100%);
+    text-align: end;
+    transition: all 0.5s;
+  }
+
+  .trapezoid1:hover {
+    text-align: center;
+    clip-path: polygon(0% 100%, 0% 0%, 100% 0%, 100% 100%);
+  }
+
+  .trapezoid1:hover + .trapezoid2 {
+    text-align: center;
+    clip-path: polygon(100% 100%, 100% 0%, 100% 0%, 100% 100%);
+  }
+
+  .trapezoid2:hover {
+    text-align: center;
+    clip-path: polygon(0% 100%, 0% 0%, 100% 0%, 100% 100%);
+  }
+
+  .trapezoid1:has(.trapezoid2:hover) {
+    text-align: center;
+    clip-path: polygon(0% 100%, 0% 0%, 0% 0%, 0% 100%);
+  }
+</style>

@@ -1,0 +1,49 @@
+<h1 class="text-3xl font-extrabold mb-6 text-center text-gray-800"><%= title %></h1>
+
+<div class="">
+  <%- action_new %>
+
+  <% if (action_search) { %>
+    <form action="<%= action_search %>" method="POST" class="flex justify-end gap-2 mb-4">
+        <input type="text" name="q" value="<%= searchQuery %>" placeholder="Tìm kiếm..."
+            class="px-4 py-1 me-4 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <button type="submit"
+            class="px-4 py-1 bg-blue-600 text-white rounded-md hover:bg-blue-500 transition">Tìm kiếm</button>
+    </form>
+  <% } %>
+</div>
+
+<div class="overflow-x-auto w-full mx-auto">
+  <table class="min-w-full border border-gray-300 rounded-lg overflow-x-scroll shadow-sm">
+    <thead class="bg-gray-100">
+      <tr>
+        <% headers.forEach(h => { %>
+          <% if (!h.canAction) { %>
+            <th class="text-left px-4 py-3 text-gray-700 uppercase text-sm font-semibold border-b border-gray-300 <%= h.center ? 'text-center' : '' %>">
+              <%= h.label %>
+            </th>
+          <% } %>
+        <% }) %>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (rows.length === 0) { %>
+        <tr>
+          <td colspan="<%= headers.length %>" class="text-center py-6 text-gray-500 italic">Chưa có dữ liệu.</td>
+        </tr>
+      <% } else { %>
+        <% rows.forEach(r => { %>
+          <tr class="hover:bg-gray-50 transition duration-200">
+            <% headers.forEach(h => { %>
+              <% if (!h.canAction) { %>
+                <td class="px-4 py-3 border-b border-gray-200 text-sm text-gray-700 <%= h.center ? 'text-center' : '' %> <%= h.minWidth ? h.minWidth : '' %>">
+                  <%- typeof r[h.key] !== 'undefined' ? r[h.key] : '-' %>
+                </td>
+              <% } %>
+            <% }) %>
+          </tr>
+        <% }) %>
+      <% } %>
+    </tbody>
+  </table>
+</div>
